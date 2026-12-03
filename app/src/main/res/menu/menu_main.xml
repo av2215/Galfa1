@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_main"
+        android:title="Main Activity"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_activity2"
+        android:title="Activity 2: Map &amp; Distance"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_activity3"
+        android:title="Activity 3: Camera &amp; Firebase"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_activity4"
+        android:title="Activity 4: AI Image Analysis"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_activity5"
+        android:title="Activity 5: Movement Recording"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_activity6"
+        android:title="Activity 6: Eavesdropping on a location"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_activity71"
+        android:title="Activity 7: Power State Listener"
+        app:showAsAction="never" />
+</menu>

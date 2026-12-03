@@ -1,0 +1,12 @@
+package com.example.Galfa1;
+
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+public class FBRef {
+    public static FirebaseFirestore FBFS = FirebaseFirestore.getInstance();
+    public static CollectionReference refImageStamp = FBFS.collection("Images");
+    public static CollectionReference refImageFull = FBFS.collection("imageFull");
+    public static CollectionReference refImageGallery = FBFS.collection("imageGallery");
+
+}
