@@ -28,6 +28,7 @@ android {
         // Kotlin
         buildConfigField("String", "Gemini_API_Key",
             "\"${localProperties.getProperty("Gemini_API_Key", "")}\"")
+        manifestPlaceholders["Maps_API_Key"] = localProperties.getProperty("Maps_API_Key", "")
     }
 
     buildTypes {
