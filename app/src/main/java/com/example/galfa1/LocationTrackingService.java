@@ -15,7 +15,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -39,10 +41,10 @@ public class LocationTrackingService extends Service implements LocationListener
         if (locationManager == null) return;
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5000, 1.0f, this, getMainLooper());
+                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5000, 0.0f, this, getMainLooper());
             }
             if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000, 1.0f, this, getMainLooper());
+                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000, 0.0f, this, getMainLooper());
             }
         }
     }
@@ -54,11 +56,10 @@ public class LocationTrackingService extends Service implements LocationListener
 
     @Override
     public void onLocationChanged(@NonNull Location location) {
-        String point = String.format(Locale.US, "Lat: %.4f, Lon: %.4f, Alt: %.1f m",
-                location.getLatitude(), location.getLongitude(), location.getAltitude());
-        if (!locationPoints.contains(point)) {
-            locationPoints.add(point);
-        }
+        String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
+        String point = String.format(Locale.US, "%s - Lat: %.4f, Lon: %.4f, Alt: %.1f m",
+                time, location.getLatitude(), location.getLongitude(), location.getAltitude());
+        locationPoints.add(point);
     }
 
     @Override

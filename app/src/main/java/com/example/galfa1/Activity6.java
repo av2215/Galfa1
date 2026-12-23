@@ -14,18 +14,14 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
-
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Activity6 extends BaseActivity {
     private TextView tvStatus;
     private ListView listView;
-    private StorageReference storageRef;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,23 +30,6 @@ public class Activity6 extends BaseActivity {
 
         tvStatus = findViewById(R.id.tvStatus);
         listView = findViewById(R.id.listView);
-
-        try {
-            FirebaseApp app = FirebaseApp.getInstance();
-            String bucket = app.getOptions().getStorageBucket();
-            FirebaseStorage storage;
-            if (bucket != null && !bucket.isEmpty()) {
-                if (!bucket.startsWith("gs://")) {
-                    bucket = "gs://" + bucket;
-                }
-                storage = FirebaseStorage.getInstance(bucket);
-            } else {
-                storage = FirebaseStorage.getInstance("gs://galfa1.firebasestorage.app");
-            }
-            storageRef = storage.getReference().child("location_data.txt");
-        } catch (Exception e) {
-            storageRef = null;
-        }
     }
 
     public void startLocationTracking(View view) {
@@ -72,7 +51,7 @@ public class Activity6 extends BaseActivity {
     }
 
     public void uploadAndShowList(View view) {
-        List<String> points = LocationTrackingService.getLocationPoints();
+        List<String> points = new ArrayList<>(LocationTrackingService.getLocationPoints());
         if (points.isEmpty()) {
             tvStatus.setText("Status: No location points recorded yet.");
             Toast.makeText(this, "No location data to upload", Toast.LENGTH_SHORT).show();
@@ -85,21 +64,23 @@ public class Activity6 extends BaseActivity {
         for (String p : points) {
             sb.append(p).append("\n");
         }
-        byte[] data = sb.toString().getBytes(StandardCharsets.UTF_8);
 
-        if (storageRef != null) {
-            storageRef.putBytes(data).addOnSuccessListener(taskSnapshot -> {
-                tvStatus.setText("Status: Uploaded successfully! Displaying points:");
-                displayPointsInListView(points);
-                Toast.makeText(this, "Uploaded to cloud successfully!", Toast.LENGTH_SHORT).show();
-            }).addOnFailureListener(e -> {
-                tvStatus.setText("Upload failed: " + e.getMessage() + ". Displaying local points:");
-                displayPointsInListView(points);
-            });
-        } else {
-            tvStatus.setText("Status: Cloud storage not initialized. Displaying local points:");
-            displayPointsInListView(points);
-        }
+        Map<String, Object> locationData = new HashMap<>();
+        locationData.put("points", points);
+        locationData.put("data", sb.toString());
+        locationData.put("timestamp", System.currentTimeMillis());
+
+        FBRef.refLocations.document("latest_locations")
+                .set(locationData)
+                .addOnSuccessListener(aVoid -> {
+                    tvStatus.setText("Status: Uploaded successfully! Displaying points:");
+                    displayPointsInListView(points);
+                    Toast.makeText(this, "Uploaded to cloud successfully!", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> {
+                    tvStatus.setText("Upload failed: " + e.getMessage() + ". Displaying local points:");
+                    displayPointsInListView(points);
+                });
     }
 
     private void displayPointsInListView(List<String> points) {

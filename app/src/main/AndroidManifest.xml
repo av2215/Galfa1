@@ -68,6 +68,10 @@
             android:name=".SensorRecordingService"
             android:exported="false" />
 
+        <service
+            android:name=".PowerListenService"
+            android:exported="false" />
+
         <activity
             android:name=".Activity7"
             android:exported="false"

@@ -8,5 +8,6 @@ public class FBRef {
     public static CollectionReference refImageStamp = FBFS.collection("images");
     public static CollectionReference refImageFull = FBFS.collection("imageFull");
     public static CollectionReference refImageGallery = FBFS.collection("imageGallery");
+    public static CollectionReference refLocations = FBFS.collection("locationData");
 
 }

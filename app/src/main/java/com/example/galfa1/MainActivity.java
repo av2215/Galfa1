@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -14,9 +15,14 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 public class MainActivity extends BaseActivity implements LocationListener {
     private TextView tv;
     private LocationManager lm;
+    private boolean isTracking = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,50 +33,87 @@ public class MainActivity extends BaseActivity implements LocationListener {
     }
 
     public void button(View view) {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+        if (!hasLocationPermission()) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+                    1);
             return;
         }
-        startGpsLocationUpdates();
+        isTracking = true;
+        startLocationUpdates();
+    }
+
+    private boolean hasLocationPermission() {
+        return ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 1 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            startGpsLocationUpdates();
+        if (requestCode == 1 && hasLocationPermission()) {
+            isTracking = true;
+            startLocationUpdates();
         }
     }
 
     @SuppressLint("MissingPermission")
-    private void startGpsLocationUpdates() {
-        if (lm == null) return;
+    private void startLocationUpdates() {
+        if (lm == null || !hasLocationPermission()) return;
 
-        if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            tv.setText("GPS is disabled. Please turn on GPS in device settings.");
+        boolean hasFine = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean gpsEnabled = hasFine && lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        boolean networkEnabled = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        boolean fusedEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER);
+
+        if (!gpsEnabled && !networkEnabled && !fusedEnabled) {
+            tv.setText("Location services are disabled. Please turn on Location in device settings.");
             return;
         }
 
         lm.removeUpdates(this);
 
-        // Request updates directly from GPS Provider
-        lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, getMainLooper());
+        if (gpsEnabled) {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, getMainLooper());
+        }
+        if (networkEnabled) {
+            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000, 0, this, getMainLooper());
+        }
+        if (fusedEnabled) {
+            lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, 1000, 0, this, getMainLooper());
+        }
 
-        Location lastGpsLoc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-        if (lastGpsLoc != null) {
-            displayGpsLocation(lastGpsLoc);
+        Location bestLastLoc = null;
+        if (gpsEnabled) {
+            bestLastLoc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+        }
+        if (bestLastLoc == null && fusedEnabled) {
+            bestLastLoc = lm.getLastKnownLocation(LocationManager.FUSED_PROVIDER);
+        }
+        if (bestLastLoc == null && networkEnabled) {
+            bestLastLoc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+        }
+
+        if (bestLastLoc != null) {
+            displayLocation(bestLastLoc);
         } else {
-            tv.setText("Acquiring GPS location fix...");
+            tv.setText("Acquiring location fix...");
         }
     }
 
-    private void displayGpsLocation(Location loc) {
-        tv.setText("GPS Coordinates:\nLat: " + loc.getLatitude() + "\nLon: " + loc.getLongitude() + "\nAlt: " + loc.getAltitude() + " m");
+    private void displayLocation(Location loc) {
+        String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date(loc.getTime()));
+        tv.setText("Coordinates (" + loc.getProvider() + "):\n"
+                + "Lat: " + loc.getLatitude() + "\n"
+                + "Lon: " + loc.getLongitude() + "\n"
+                + "Alt: " + loc.getAltitude() + " m\n"
+                + "Accuracy: " + loc.getAccuracy() + " m\n"
+                + "Updated: " + time);
     }
 
     @Override
     public void onLocationChanged(@NonNull Location location) {
-        displayGpsLocation(location);
+        displayLocation(location);
     }
 
     @Override
@@ -90,9 +133,17 @@ public class MainActivity extends BaseActivity implements LocationListener {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (isTracking && hasLocationPermission()) {
+            startLocationUpdates();
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
-        if (lm != null && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+        if (lm != null && hasLocationPermission()) {
             lm.removeUpdates(this);
         }
     }

@@ -9,6 +9,7 @@ import android.os.IBinder;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 public class PowerListenService extends Service {
     private BroadcastReceiver powerReceiver;
@@ -32,7 +33,7 @@ public class PowerListenService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_POWER_CONNECTED);
         filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
-        registerReceiver(powerReceiver, filter);
+        ContextCompat.registerReceiver(this, powerReceiver, filter, ContextCompat.RECEIVER_EXPORTED);
     }
 
     @Override
